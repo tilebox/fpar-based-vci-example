@@ -198,11 +198,10 @@ class LoadDekadIntoZarr(Task):
         logger.info(f"Loading dekad {self.dekad_index} into {self.zarr_path} from URL {asset_url}")
         memory_logger.log_snapshot()
 
-        tracer = context._runner.tracer._tracer  # type: ignore[arg-defined], # noqa: SLF001
         # Download to temporary file to avoid double memory usage
         with tempfile.NamedTemporaryFile(delete=False, suffix=".tif") as tmp_file:
             with (
-                tracer.start_span("download_asset"),
+                context.tracer.span("download_asset"),
                 httpx.stream("GET", asset_url, timeout=300.0, follow_redirects=True) as response,
             ):
                 response.raise_for_status()
@@ -214,7 +213,7 @@ class LoadDekadIntoZarr(Task):
             memory_logger.log_snapshot()
 
             # Load TIFF from temporary file
-            with tracer.start_span("read_tiff"), rasterio.open(tmp_file.name) as src:
+            with context.tracer.span("read_tiff"), rasterio.open(tmp_file.name) as src:
                 # Validate raster geometry
                 if src.width != WIDTH or src.height != HEIGHT:
                     raise ValueError(f"Unexpected raster size: {src.width}x{src.height}, expected {WIDTH}x{HEIGHT}")
@@ -224,7 +223,7 @@ class LoadDekadIntoZarr(Task):
                 logger.info(f"Read raster: {src.height}x{src.width}, dtype={src.dtypes[0]}")
                 memory_logger.log_snapshot()
 
-        with tracer.start_span("write_to_zarr"):
+        with context.tracer.span("write_to_zarr"):
             # Manually replace flagged no-data values with the standard fill value.
             arr[arr == 251] = FILL_VALUE
             arr[arr == 254] = FILL_VALUE

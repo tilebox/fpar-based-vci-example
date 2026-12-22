@@ -7,6 +7,7 @@ requires-python = ">=3.13"
 dependencies = [
     "cyclopts>=3.23.1",
     "guppy3>=3.1.5",
+    "httpx>=0.28.1",
     "humanize>=4.13.0",
     "matplotlib>=3.10.5",
     "numpy>=2.3.2",
@@ -15,9 +16,9 @@ dependencies = [
     "psutil>=7.0.0",
     "python-dotenv>=1.2.2",
     "rasterio>=1.4.3",
-    "tilebox-datasets>=0.39.0",
-    "tilebox-storage>=0.39.0",
-    "tilebox-workflows>=0.39.0",
+    "tilebox-datasets>=0.72.0",
+    "tilebox-storage>=0.72.0",
+    "tilebox-workflows>=0.72.0",
     "xarray>=2025.7.1",
     "zarr>=3.1.0",
 ]

@@ -2,7 +2,6 @@ import os
 import socket
 
 from cyclopts import run
-from google.cloud.storage import Client as StorageClient
 from tilebox.workflows import Client as WorkflowsClient
 from tilebox.workflows.cache import GoogleStorageCache
 from tilebox.workflows.observability.logging import (
@@ -57,9 +56,7 @@ def start_runner(cluster: str | None = None, tilebox_api_key: str | None = None)
         configure_otel_tracing_axiom(f"{socket.gethostname()}-{os.getpid()}")
 
     # Configure a GCS-backed cache for sharing metadata between tasks.
-    storage_client = StorageClient()
-    gcs_bucket = storage_client.bucket(GCS_BUCKET)
-    cache = GoogleStorageCache(gcs_bucket, prefix="vci_workflow_cache")
+    cache = GoogleStorageCache(GCS_BUCKET, prefix="vci_workflow_cache")
 
     # Start the runner
     client = WorkflowsClient(token=tilebox_api_key)

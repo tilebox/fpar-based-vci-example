@@ -128,9 +128,8 @@ class ComputeVCIForDekad(Task):
 
         chunk = sub_chunks[0]
         context.current_task.display = f"ComputeVCIForDekad[{self.time_index}, {chunk}]"
-        tracer = context._runner.tracer._tracer  # type: ignore[arg-defined], # noqa: SLF001
 
-        with tracer.start_span("load_fpar"):
+        with context.tracer.span("load_fpar"):
             # Read the FPAR array for the time index
             fpar_group = open_zarr_group(self.fpar_zarr_path, mode="r")
             fpar_array = cast(zarr.Array, fpar_group["fpar"])
@@ -141,7 +140,7 @@ class ComputeVCIForDekad(Task):
 
         logger.info(f"Computing VCI for time index {self.time_index} (dekad={dekad}) and chunk {chunk}...")
 
-        with tracer.start_span("load_min_max"):
+        with context.tracer.span("load_min_max"):
             # Read min/max arrays for the dekad
             min_max_group = open_zarr_group(self.min_max_zarr_path, mode="r")
             min_array = cast(zarr.Array, min_max_group["min_fpar_dekad"])
@@ -156,7 +155,7 @@ class ComputeVCIForDekad(Task):
         logger.info(f"Successfully loaded fpar, min and max for time index {self.time_index} and chunk {chunk}.")
         memory_logger.log_snapshot()
 
-        with tracer.start_span("compute_vci"):
+        with context.tracer.span("compute_vci"):
             # Compute VCI with proper handling of fill values
             fpar = np.ma.masked_array(fpar, mask=(fpar == FILL_VALUE))
             min_fpar = np.ma.masked_array(min_fpar, mask=(min_fpar == FILL_VALUE))
@@ -167,7 +166,7 @@ class ComputeVCIForDekad(Task):
             vci = (fpar - min_fpar) / (max_fpar - min_fpar) * 100
             vci = vci.astype(np.uint8).filled(FILL_VALUE)
 
-        with tracer.start_span("write_vci_to_zarr"):
+        with context.tracer.span("write_vci_to_zarr"):
             # Open VCI output zarr group in write mode
             vci_group = open_zarr_group(self.vci_zarr_path, mode="a")
             vci_array = cast(zarr.Array, vci_group["vci"])
