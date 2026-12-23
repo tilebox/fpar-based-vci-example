@@ -118,7 +118,6 @@ class ComputeMinMaxForDekad(Task):
         if len(self.spatial_chunk.immediate_sub_chunks(HEIGHT_CHUNK, WIDTH_CHUNK)) > 1:
             raise ValueError("Compute MinMaxForDekad should be called for a single leaf chunk.")
 
-        tracer = context._runner.tracer._tracer  # type: ignore[arg-defined], # noqa: SLF001
         chunk = self.spatial_chunk
         context.current_task.display = f"MinMaxForDekad({self.dekad}, {chunk})"
 
@@ -141,7 +140,7 @@ class ComputeMinMaxForDekad(Task):
         max_fpar = np.full(chunk_shape, 0, dtype=np.uint8)
         has_valid_data = np.full(chunk_shape, False, dtype=bool)
 
-        with tracer.start_span("read_fpar"):
+        with context.tracer.span("read_fpar"):
             for idx in relevant_indices:
                 fpar_slice = fpar_array[idx, chunk.y_start : chunk.y_end, chunk.x_start : chunk.x_end]
                 valid_mask = fpar_slice != 255

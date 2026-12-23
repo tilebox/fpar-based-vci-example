@@ -186,11 +186,10 @@ class ExportFrame(Task):
     frame_index: int
 
     def execute(self, context: ExecutionContext) -> None:
-        tracer = context._runner.tracer._tracer  # type: ignore[arg-defined], # noqa: SLF001
         context.current_task.display = f"ExportFrame[{self.frame_index}]"
         logger.info(f"Creating {self.video_array_name} video frame (index {self.frame_index})")
 
-        with tracer.start_span("read_frame_data"):
+        with context.tracer.span("read_frame_data"):
             group = open_zarr_group(self.video_zarr_path)
             video_arr = cast(zarr.Array, group[self.video_array_name])
             downsample, downsize = self.downscale_factors
@@ -299,14 +298,13 @@ class CreateVideoFromFrames(Task):
     video_array_name: str
 
     def execute(self, context: ExecutionContext) -> None:
-        tracer = context._runner.tracer._tracer  # type: ignore[arg-defined], # noqa: SLF001
         logger.info("Converting frames to MP4...")
 
         with TemporaryDirectory(prefix="video_frames") as temp_dir_path:
             frames_dir = Path(temp_dir_path)
             frames_cache = context.job_cache.group("videos").group(self.video_array_name).group("frames")
 
-            with tracer.start_span("download_load_frames"):
+            with context.tracer.span("download_load_frames"):
                 n_frames = 0
                 for key in frames_cache:
                     if not key.startswith("frame_"):
@@ -321,7 +319,7 @@ class CreateVideoFromFrames(Task):
             output_path = frames_dir / f"{self.video_array_name}.mp4"
             frame_pattern = frames_dir / f"frame_{self.video_array_name}_*.png"
 
-            with tracer.start_span("run_ffmpeg"):
+            with context.tracer.span("run_ffmpeg"):
                 try:
                     cmd = [
                         "ffmpeg",
@@ -351,7 +349,7 @@ class CreateVideoFromFrames(Task):
                     logger.error(f"stderr: {e.stderr.decode() if e.stderr else 'No stderr'}")
                     raise
 
-            with tracer.start_span("upload_video_to_cache"):
+            with context.tracer.span("upload_video_to_cache"):
                 video_bytes = output_path.read_bytes()
                 context.job_cache.group("videos").group(self.video_array_name)[output_path.name] = video_bytes
 
